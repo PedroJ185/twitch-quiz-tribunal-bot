@@ -1,0 +1,11 @@
+# Dependencies
+node_modules/
+
+# Secrets (Twitch token, Gemini API key) - never commit
+.env
+.env.*
+!.env.example
+
+# Runtime data written by the bot
+tribunal.json
+tribunal.json.tmp

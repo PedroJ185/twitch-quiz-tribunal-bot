@@ -1,0 +1,53 @@
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tribunal do Pozy</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Arial;color:white}
+#overlay{position:absolute;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .3s}#overlay.show{opacity:1}
+.panel{width:94vw;height:92vh;display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:center;padding:22px;border:2px solid #a78bfa;border-radius:26px;background:linear-gradient(135deg,rgba(7,9,26,.97),rgba(32,15,62,.97));box-shadow:0 0 50px #6d28d988}
+.left{text-align:center}.brand{font-size:clamp(22px,3vw,42px);font-weight:1000;letter-spacing:.08em}.brand span{color:#c4b5fd}.tag{color:#67e8f9;letter-spacing:.18em;text-transform:uppercase;font-size:13px}
+.wheelbox{position:relative;width:min(53vw,650px);aspect-ratio:1;margin:18px auto}.wheelbox img{width:100%;height:100%;filter:drop-shadow(0 0 25px #8b5cf677)}.pointer{position:absolute;z-index:2;left:50%;top:-10px;transform:translateX(-50%);border-left:24px solid transparent;border-right:24px solid transparent;border-top:50px solid #fbbf24}
+#status{font-size:clamp(14px,1.5vw,22px);font-weight:bold;color:#ddd6fe;text-transform:uppercase}
+.right{background:#090c1fcc;border:1px solid #ffffff33;border-radius:20px;padding:clamp(16px,2.4vw,34px)}.kicker{color:#22d3ee;font-weight:bold;letter-spacing:.16em;font-size:12px}h1{font-size:clamp(28px,3.5vw,48px);line-height:1;margin:12px 0}
+#result{min-height:175px;margin-top:20px;padding:20px;border:1px solid #fbbf2488;border-radius:16px;background:linear-gradient(135deg,#78350f55,#4c1d9555);display:flex;flex-direction:column;justify-content:center;gap:12px}
+#label{color:#fbbf24;font-weight:bold;font-size:12px;letter-spacing:.16em}#name{font-size:clamp(24px,2.8vw,40px);font-weight:1000;line-height:1.05}#desc{font-size:clamp(13px,1.2vw,17px);line-height:1.4;color:#e2e8f0}.foot{font-size:11px;color:#94a3b8;margin-top:18px}
+@media(max-aspect-ratio:1/1){.panel{grid-template-columns:1fr 1fr;gap:10px;padding:12px}.wheelbox{width:47vw}.right{padding:13px}}
+</style></head><body><div id="overlay"><main class="panel"><section class="left"><div class="brand">⚖ TRIBUNAL DO <span>POZY</span></div><div class="tag">O júri condenou. A roleta decide.</div><div class="wheelbox"><div class="pointer"></div><img id="wheel" src="roleta_tribunal_pozy.png"></div><div id="status">A sentença está por decidir</div></section><section class="right"><div class="kicker">ROULETTE OF CONSEQUENCES</div><h1>Que comece<br>o castigo.</h1><div id="result"><div id="label">SENTENÇA PENDENTE</div><div id="name">A aguardar o tribunal</div><div id="desc">Quando a roleta for ativada, vais descobrir o teu destino.</div></div><div class="foot">TRIBUNAL DO POZY • CS2 • COMUNIDADE</div></section></main></div>
+<script>
+const punishments=[
+{name:"Doar 20€ a um viewer",desc:"Selecionar aleatoriamente um viewer elegível e oferecer 20€."},
+{name:"Dar uma skin aleatória de CS2",desc:"Sortear uma skin do inventário/orçamento definido pelo Pozy."},
+{name:"Beber azeite",desc:"Castigo alimentar. Não definir quantidade nem forçar ingestão."},
+{name:"Beber gema de ovo",desc:"Não usar ovo cru: existe risco de Salmonella."},
+{name:"FACEIT com arma escolhida pelo chat",desc:"Uma partida FACEIT inteira com a arma escolhida, respeitando compras legais e a equipa."},
+{name:"O chat decide o castigo",desc:"Abrir votação de 30 segundos entre castigos previamente aprovados."},
+{name:"IMPUNE",desc:"Absolvido! Desta vez não há castigo."},
+{name:"O chat escolhe a mira",desc:"O chat escolhe a mira que vais usar durante uma partida."},
+{name:"Comer uma fatia de limão",desc:"Uma fatia de limão, sem exageros."},
+{name:"Karaoke obrigatório",desc:"Cantar 30 segundos de uma música escolhida pelo chat."}
+];
+const overlay=document.querySelector('#overlay'),wheel=document.querySelector('#wheel');
+// Referências explícitas: 'name' e 'status' colidem com window.name e window.status.
+const label=document.getElementById('label'),nameEl=document.getElementById('name'),desc=document.getElementById('desc'),statusEl=document.getElementById('status');
+let busy=false,rot=0,timer;
+function spin(index){if(busy)return;busy=true;clearTimeout(timer);overlay.classList.add('show');label.textContent='A SENTENÇA ESTÁ A SER SORTEADA';nameEl.textContent='A RODAR...';desc.textContent='O destino do Pozy está nas mãos do júri.';statusEl.textContent='A roleta está a girar...';
+let win=Number.isInteger(index)?Math.max(0,Math.min(9,index)):Math.floor(Math.random()*10),desired=((-(win*36+18))%360+360)%360,cur=((rot%360)+360)%360,extra=(desired-cur+360)%360,start=rot,target=rot+360*(6+Math.floor(Math.random()*3))+extra,t0=performance.now(),duration=7200;
+function frame(now){let p=Math.min(1,(now-t0)/duration),e=1-Math.pow(1-p,4);rot=start+(target-start)*e;wheel.style.transform=`rotate(${rot}deg)`;if(p<1)requestAnimationFrame(frame);else{busy=false;let x=punishments[win];label.textContent='⚖ SENTENÇA APLICADA';nameEl.textContent=x.name;desc.textContent=x.desc;statusEl.textContent=win===6?'O RÉU FOI ABSOLVIDO!':'O DESTINO ESTÁ SELADO!';window.dispatchEvent(new CustomEvent('pozy-wheel-result',{detail:x}));timer=setTimeout(()=>overlay.classList.remove('show'),18000)}}requestAnimationFrame(frame)}
+function hide(){if(!busy)overlay.classList.remove('show')}window.pozyWheel={spin,hide,show:()=>overlay.classList.add('show'),punishments};
+// Recebe automaticamente a condenação enviada pelo bot local.
+let lastEventId = 0;
+async function pollTribunalEvent() {
+  try {
+    const response = await fetch('http://127.0.0.1:8765/event', { cache: 'no-store' });
+    if (!response.ok) return;
+    const event = await response.json();
+    if (event && event.id && event.id !== lastEventId) {
+      lastEventId = event.id;
+      spin(Number.isInteger(event.index) ? event.index : undefined);
+    }
+  } catch (_) {
+    // O bot pode ainda não estar iniciado; tenta novamente no próximo ciclo.
+  }
+}
+setInterval(pollTribunalEvent, 500);
+pollTribunalEvent();
+if(new URLSearchParams(location.search).get('spin')==='1')spin();
+</script></body></html>
