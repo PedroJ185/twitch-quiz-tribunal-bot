@@ -10,6 +10,25 @@ const CATEGORIES = [
 const VOTING_SECONDS = 30;
 const DATA_FILE = path.join(__dirname, "tribunal.json");
 
+const DESCRIPTIONS = {
+  pozy: "culpa do Pozy",
+  pc: "culpa do PC",
+  net: "culpa da net",
+  server: "culpa dos servidores",
+  bait: "bait",
+  mate: "culpa do mate",
+  skill: "falta de skill",
+  azar: "azar"
+};
+
+// Categorias que fazem rodar a roleta quando são declaradas culpadas.
+// Por defeito só "pozy": se a culpa for da net, do servidor, etc., não há castigo.
+// Pode ser alterado no .env, por exemplo: TRIBUNAL_ROULETTE_CATEGORIES=pozy,skill
+const ROULETTE_CATEGORIES = String(process.env.TRIBUNAL_ROULETTE_CATEGORIES || "pozy")
+  .split(",")
+  .map(name => name.trim().toLowerCase())
+  .filter(name => CATEGORIES.includes(name));
+
 function emptyData() {
   return {
     totalCases: 0,
@@ -175,6 +194,15 @@ async function closeTribunal(client, target, onVerdict) {
       `${voteCounts[winner]}/${totalVotes} votos. ` +
       `${winner} já soma ${data.totals[winner]} crime(s) no registo criminal!`
     );
+
+    if (!ROULETTE_CATEGORIES.includes(winner)) {
+      await client.say(
+        target,
+        `🍀 O Pozy escapa à roleta desta vez — veredicto: ${DESCRIPTIONS[winner]}.`
+      );
+      return;
+    }
+
     if (typeof onVerdict === "function") {
       try {
         await onVerdict({ caseId: currentCase.id, winner, voteCounts, totalVotes });
@@ -205,19 +233,8 @@ async function closeTribunal(client, target, onVerdict) {
 
 
 async function showCrimes(client, target) {
-  const descriptions = {
-    pozy: "culpa do Pozy",
-    pc: "culpa do PC",
-    net: "culpa da net",
-    server: "culpa dos servidores",
-    bait: "bait",
-    mate: "culpa do mate",
-    skill: "falta de skill",
-    azar: "azar"
-  };
-
   const history = CATEGORIES
-    .map(category => `${descriptions[category]}: ${data.totals[category]}`)
+    .map(category => `${DESCRIPTIONS[category]}: ${data.totals[category]}`)
     .join(" | ");
 
   await client.say(target, `📋 Registo criminal: ${history}`);

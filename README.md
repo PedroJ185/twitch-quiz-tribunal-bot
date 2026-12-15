@@ -20,7 +20,7 @@ It's three interactive pieces in one bot:
 
 - **Quiz**: I type `!quiz`, an LLM (Google Gemini) writes a fresh trivia question, and the first viewer to answer correctly in chat wins.
 - **Tribunal**: after a missed spray or a bad play, I open a "trial" with `!tribunal`. For 30 seconds viewers vote on who's to blame: me, my PC, the internet, the servers, my teammates, bad luck... The verdict goes into a permanent "criminal record".
-- **Punishment roulette**: when there's a guilty verdict, the bot draws a punishment, announces it in chat, and a roulette wheel spins in OBS and lands on that same punishment.
+- **Punishment roulette**: when the chat finds **me** guilty, the bot draws a punishment, announces it in chat, and a roulette wheel spins in OBS and lands on that same punishment. If the verdict blames the internet, the servers or a teammate, I escape the roulette.
 
 All chat messages and the overlay are in Portuguese, the language of my streams.
 
@@ -86,7 +86,7 @@ flowchart LR
 
 **Tribunal:** votes are kept in memory, one per username. When the 30 seconds are up, a single category with the most votes means a **guilty** verdict. A tie, or no votes at all, means the case is **inconclusive** and nothing is added to the record. Every case is saved to `tribunal.json` by writing a temporary file and renaming it, so a crash in the middle of a write can't corrupt the record.
 
-**Roulette:** on a guilty verdict, the bot draws one of 10 punishments and sends it to a tiny local HTTP bridge (`POST /spin`). The OBS overlay polls that bridge (`GET /event`). When it sees a new event, it shows itself, spins the wheel for about 7 seconds with an ease-out animation, stops on the chosen punishment and hides again after 18 seconds. The bridge listens only on `127.0.0.1`.
+**Roulette:** when the guilty category is one of the roulette categories (by default only `pozy`, the streamer; configurable with `TRIBUNAL_ROULETTE_CATEGORIES`), the bot draws one of 10 punishments and sends it to a tiny local HTTP bridge (`POST /spin`). The OBS overlay polls that bridge (`GET /event`). When it sees a new event, it shows itself, spins the wheel for about 7 seconds with an ease-out animation, stops on the chosen punishment and hides again after 18 seconds. The bridge listens only on `127.0.0.1`.
 
 ## Tech Stack
 
@@ -143,6 +143,7 @@ Keep the window open during the stream.
 | `QUIZ_TIMEOUT_SECONDS` | no | `90` | Time to answer (minimum 15) |
 | `QUIZ_COOLDOWN_SECONDS` | no | `10` | Minimum gap between rounds |
 | `OVERLAY_PORT` | no | `8765` | Port of the local roulette bridge |
+| `TRIBUNAL_ROULETTE_CATEGORIES` | no | `pozy` | Comma-separated tribunal categories that trigger the roulette when found guilty (e.g. `pozy,skill`) |
 
 `.env` is git-ignored. **Never commit it**: it contains your Twitch token and API key.
 
@@ -152,7 +153,7 @@ Keep the window open during the stream.
 2. Tick **Local file** and select `overlay.html` from this folder.
 3. Set the size to **1920 × 1080**.
 4. Keep `roleta_tribunal_pozy.png` in the same folder as `overlay.html`.
-5. Leave the bot running. The overlay stays invisible until there's a guilty verdict.
+5. Leave the bot running. The overlay stays invisible until the streamer is found guilty.
 
 **Visual test without Twitch:** open `overlay.html?spin=1` in a browser to see a random spin.
 
